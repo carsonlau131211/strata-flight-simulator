@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.env
+.env.*
+*.log
+art/*-local.png
+art/*-public.png
+.DS_Store

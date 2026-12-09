@@ -1,0 +1,21 @@
+{
+  "name": "strata-flight-simulator",
+  "version": "1.2.0",
+  "description": "STRATA 維港飛行模擬器：單檔 Three.js 遊戲與雙人編隊自由飛行",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node physics-test.mjs && node transonic-test.mjs && node wing-scene-test.mjs",
+    "test:wing": "node wing-browser.mjs",
+    "test:manual": "node wing-browser.mjs --manual",
+    "test:render": "node sonic-fx-test.mjs && node audio-check.mjs",
+    "test:net": "node wing-net-test.mjs"
+  },
+  "dependencies": {
+    "esbuild": "^0.28.2",
+    "peerjs": "1.5.5",
+    "playwright-core": "^1.65.2",
+    "three": "^0.174.0"
+  },
+  "type": "module",
+  "private": true
+}

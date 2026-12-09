@@ -1,0 +1,2 @@
+World reference: Hong Kong Tourism Board, https://www.discoverhongkong.com/eng/attractions/the-best-vantage-points-for-viewing-the-iconic-skyline.html — layers of skyline along both shores and mountain silhouettes. World is fictional, not georeferenced.
+Technical reference: Three.js Sky, https://threejs.org/docs/pages/Sky.html — analytic daylight and atmospheric scattering. Aircraft, artwork, and geometry are original to this game; illustrative covers are not gameplay captures.

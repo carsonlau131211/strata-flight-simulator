@@ -1,6 +1,18 @@
 # STRATA｜維港飛行模擬器
 
-用支援 WebGL 2 的瀏覽器開啟 `index.html` 即可飛行，不必安裝程式或連接 CDN。Three.js、機模、情境封面、音效程式與地景均在同一個檔案內。[開啟正式版](https://rawcdn.githack.com/carsonlau131211/strata-flight-simulator/v1.1.0/index.html?flight=sonic#sonic)。第一次進入 CDN 時，請在來源提示頁按 **Open the page**。
+[進入雙人機庫](https://rawcdn.githack.com/carsonlau131211/strata-flight-simulator/v1.2.0/index.html?multiplayer=1) · [單人自由飛行](https://rawcdn.githack.com/carsonlau131211/strata-flight-simulator/v1.2.0/index.html) · [F-22 音障試飛](https://rawcdn.githack.com/carsonlau131211/strata-flight-simulator/v1.2.0/index.html?flight=sonic#sonic)。首次開啟如見來源提示，請按 **Open the page**。離線玩單人模式，只要用支援 WebGL 2 的瀏覽器開啟 `index.html`；機模、封面、地景與音效都已內嵌。
+
+## v1.2：邀請朋友一起飛
+
+1. 房主進入雙人機庫，建立房間，將邀請連結私下傳給朋友。請讓房主的分頁保持開啟。
+2. 朋友開啟連結後，按加入。也可以自行打開同一版本，輸入房主的八位房間碼。雙方看到連線成功後，再回機庫選飛機。
+3. 第一次合飛，建議兩人都選 **C172 → 海港上空**，各自按 **開始飛行**。飛行時可看到對方的機體、方向及距離。兩人也可以各選不同機型；速度差異大時會較快拉開距離。
+
+這是兩人各駕一機的自由飛行，不是同機共駕。雙方共用空域座標，兩機不會互相碰撞；一方暫停不會暫停另一方。降落評分與飛行紀錄仍各自存在本機。離開或重新整理分頁會中斷連線，需要重新配對。
+
+**同一 Wi-Fi／區域網路的備用方式：** 展開手動配對，房主產生並傳送邀請文字，朋友貼上後產生回覆，房主貼上回覆即完成交換。兩人可用平常的通訊軟件交換這兩段文字。手動方式不連任何配對、STUN 或 TURN 服務，只適用於兩端可直接互通的網路；它不能繞過路由器隔離或防火牆。不同地點的朋友請先用房間碼。多人模式建議從 HTTPS 網址，在 Chrome、Edge、Firefox 或 Safari 開啟。
+
+房間碼使用 [PeerJS 的公共配對服務](https://peerjs.com/server/cloud)，不是常駐遊戲伺服器。飛行資料使用 [WebRTC 資料通道](https://developer.mozilla.org/en-US/docs/Web/API/WebRTC_API/Using_data_channels)，不需要帳號、鏡頭或麥克風。點對點連線可能讓對方得知你的網路位址，請只把邀請交給信任的朋友。沒有加入多人模式時，不會連上配對服務。
 
 ## v1.1：F-22 音障試飛
 
@@ -28,6 +40,18 @@
 右上角的設定按鈕可切換自動、高畫質、均衡和效能模式。高畫質使用 ACES Filmic、動態軟陰影和較高雲層取樣；自動模式依偵測幀率調整。可從高畫質開始測試 RTX 5070，並參考飛行時的即時 FPS；本版本未在該顯卡上實測，沒有保證幀率。模擬採固定 120 Hz 物理步長，並不代表顯示器必有 120 FPS。背景分頁會暫停。
 
 飛行里程（海里）、着陸分數、近期着陸和設定會存入瀏覽器的 `localStorage`。不同瀏覽器、網址或裝置的紀錄不互通。無痕模式或本機檔案模式可能限制儲存，正式 HTTPS 網址的行為較一致。
+
+## 從 GitHub 原始碼重建
+
+儲存庫根目錄的 `index.html` 是可直接使用的成品。要修改遊戲，使用 Node.js 22，在含有 `package.json` 的根目錄執行：
+
+```sh
+npm ci
+npm test
+npm run build
+```
+
+新版單檔會寫入 `dist/index.html`。要更新靜態託管，請將這個檔案複製回儲存庫根目錄再提交。測試多人模式時請分開兩個瀏覽器或兩個獨立瀏覽器設定檔。
 
 ## 從備份重新發佈
 
