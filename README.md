@@ -1,6 +1,12 @@
 # STRATA｜維港飛行模擬器
 
-用支援 WebGL 2 的瀏覽器開啟 `index.html` 即可飛行，不必安裝程式或連接 CDN。Three.js、機模、情境封面、音效程式與地景均在同一個檔案內。[開啟正式版](https://rawcdn.githack.com/carsonlau131211/strata-flight-simulator/v1.0.0/index.html)。第一次進入 CDN 時，請在來源提示頁按 **Open the page**。
+用支援 WebGL 2 的瀏覽器開啟 `index.html` 即可飛行，不必安裝程式或連接 CDN。Three.js、機模、情境封面、音效程式與地景均在同一個檔案內。[開啟正式版](https://rawcdn.githack.com/carsonlau131211/strata-flight-simulator/v1.1.0/index.html?flight=sonic#sonic)。第一次進入 CDN 時，請在來源提示頁按 **Open the page**。
+
+## v1.1：F-22 音障試飛
+
+選 **F-22 Raptor → 外海 · 音障試飛 → 開始飛行**。按住 **Shift**（手機長按 **THR +**）將節流閥推滿。試飛從接近音速的海面上空開始，預設外部展示視角。接近 Mach 1 時，後燃器的推力逐步建立，HUD 可看到馬赫數上升。突破時，機身旁的凝結錐和向外擴散的衝擊波配合前後兩聲音爆；外部視角的低頻較明顯，機首視角則較柔和。遊戲會遵循系統的減少動態效果偏好，靜音時仍可看見衝擊波。
+
+這是為遊戲設計的跨音速效果，並非 F-22 的實機性能或聲壓重現。凝結雲是視覺提示；現實中它不一定在音障處出現，音爆也由觀察者在衝擊波經過時聽見。遊戲將雙響對齊突破時刻以提供明確回饋。馬赫數在 1 附近擺動不會反覆播放音爆，須先減至 Mach 0.95 以下並維持一秒，再重新加速突破。
 
 ## 第一趟飛行
 
