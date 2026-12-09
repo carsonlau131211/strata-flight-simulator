@@ -1,6 +1,6 @@
 # STRATA｜維港飛行模擬器
 
-用支援 WebGL 2 的瀏覽器開啟 `index.html` 即可飛行，不必安裝程式或連接 CDN。Three.js、機模、情境封面、音效程式與地景均在同一個檔案內。正式版：https://carsonlau131211.github.io/strata-flight-simulator/
+用支援 WebGL 2 的瀏覽器開啟 `index.html` 即可飛行，不必安裝程式或連接 CDN。Three.js、機模、情境封面、音效程式與地景均在同一個檔案內。[開啟正式版](https://rawcdn.githack.com/carsonlau131211/strata-flight-simulator/v1.0.0/index.html)。第一次進入 CDN 時，請在來源提示頁按 **Open the page**。
 
 ## 第一趟飛行
 
