@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { buildFlagAircraft, FLAG_FLEET } from './flag-fleet.js';
 
 /** Metres, CG origin; right +X, up +Y, nose -Z. groundHeight is CG height
  * above a flat runway with gear down. update accepts normalized controls.
@@ -88,6 +89,7 @@ function outline(p, points, radius = .012, material = palette.edge, closed = tru
 }
 function wheel(p, x, y, z, radius, width) {
   const g = new THREE.Group(); g.position.set(x, y, z); p.add(g);
+  g.userData.dynamic = true; g.name = 'wheel'; g.userData.wheelRadius = radius;
   const tire = mesh(g, new THREE.CylinderGeometry(radius, radius, width, 24, 1), palette.rubber, [0, 0, 0], [0, 0, Math.PI / 2]);
   for (const s of [-1, 1]) {
     mesh(g, new THREE.CylinderGeometry(radius * .49, radius * .49, .025, 20), palette.silver, [s * (width / 2 + .008), 0, 0], [0, 0, Math.PI / 2]);
@@ -300,7 +302,7 @@ function raptor(root, animation, lights) {
     const intake = [[side * 1.05, .13, -4.05], [side * 1.91, .11, -3.31], [side * 1.86, -.50, -3.30], [side * 1.03, -.43, -4.02]];
     panel(root, intake, palette.edge, .06); outline(root, intake, .066, palette.lightGray);
     const inset = intake.map(pt => [pt[0], pt[1] * .79 - .022, pt[2] + .09]); panel(root, inset, palette.black, .014);
-    const fan = dynamic(root, [side * 1.47, -.16, -3.33]); fan.scale.set(.52, .52, .52);
+    const fan = dynamic(root, [side * 1.47, -.16, -3.82]); fan.scale.set(.52, .52, .52); fan.rotation.y = -side * .70;
     for (let i = 0; i < 14; i++) { const b = box(fan, [.025, .66, .02], palette.darkGray, [0, 0, .03]); b.rotation.z = i * TAU / 14; }
     sphere(fan, [.12, .12, .16], palette.edge, [0, 0, -.025]); animation.fans.push(fan);
     // Diamond-planform, airfoil-section main wing.
@@ -374,11 +376,22 @@ function raptor(root, animation, lights) {
 
 export function createAircraft(id = 'c172') {
   const builders = { c172: cessna, b738: airliner, f22: raptor };
-  if (!builders[id]) throw new Error(`Unknown aircraft '${id}'. Expected c172, b738 or f22.`);
+  if (!builders[id] && !FLAG_FLEET[id]) throw new Error(`Unknown aircraft '${id}'.`);
   const root = new THREE.Group(); root.name = `STRATA ${id}`;
-  const animation = { props: [], fans: [], flaps: [], flaperons: [], ailerons: [], elevators: [], rudders: [], gear: [], brakes: [], flames: [] };
-  const lights = [], dimensions = builders[id](root, animation, lights);
-  root.userData = { aircraftId: id, groundHeight: dimensions.groundHeight, groundOriginHeight: dimensions.groundHeight, units: 'metres', visualOnly: true };
+  const animation = { props: [], fans: [], flaps: [], flaperons: [], ailerons: [], elevators: [], rudders: [], gear: [], doors: [], brakes: [], flames: [] };
+  const lights = [], dimensions = builders[id] ? builders[id](root, animation, lights) : buildFlagAircraft(id, root, animation, lights, {palette,loft,airfoil,panel,box,sphere,tube,torus,dynamic,jet,gearLeg,wheel,lamp,outline});
+  for (const f of animation.fans) f.name = 'fan';
+  for (const p of animation.props) p.name = 'prop';
+  root.userData = { ...root.userData, aircraftId: id, groundHeight: dimensions.groundHeight, groundOriginHeight: dimensions.groundHeight, units: 'metres', visualOnly: true };
+  // Clone once per model, preserving batching but never sharing mutable paint.
+  const materials = new Map(), wheels = [];
+  const roles = new Map([[palette.teal,'accent'],[palette.burgundy,'accent'],[palette.red,'accent'],[palette.navy,'dark'],[palette.white,'body'],[palette.cream,'body']]);
+  root.traverse(o => {
+    if (o.name === 'wheel') wheels.push(o);
+    if (!o.isMesh) return;
+    if (!materials.has(o.material)) { const m=o.material.clone(); m.userData.liveryRole=roles.get(o.material); materials.set(o.material,m); }
+    o.material=materials.get(o.material);
+  });
   mergeStatic(root);
   const movingAssemblies = [];
   root.traverse(o => { if (o.isGroup && o.userData.dynamic) movingAssemblies.push(o); });
@@ -402,6 +415,8 @@ export function createAircraft(id = 'c172') {
     for (const e of animation.elevators) e.rotation.x = -smooth.pitch * .28;
     for (const r of animation.rudders) r.rotation.y = -smooth.yaw * .34;
     for (const g of animation.gear) { g.node.rotation[g.axis] = (1 - smooth.gear) * g.angle; g.node.visible = smooth.gear > .025; }
+    for (const d of animation.doors) d.node.rotation.z = d.side * smooth.gear * 1.18;
+    for (const w of wheels) w.rotation.x = (w.rotation.x + dt * clamp(state.speed,0,400) / w.userData.wheelRadius) % TAU;
     for (const b of animation.brakes) b.rotation.x = -smooth.brake * .91;
     const ab = clamp(Number(state.afterburner));
     for (let i = 0; i < animation.flames.length; i++) {
@@ -415,6 +430,14 @@ export function createAircraft(id = 'c172') {
       light.material.emissiveIntensity = beacon ? 1.1 + 3.0 * Math.pow(Math.max(0, Math.sin(clock * TAU * .9)), 12) : 2.4;
     }
   }
+  const liveries = { jade:{body:'#f4f5f0',accent:'#087b81',dark:'#153743'}, ember:{body:'#fff0df',accent:'#b34b24',dark:'#51252d'}, ocean:{body:'#e6eff6',accent:'#265fb6',dark:'#142e59'} };
+  function setLivery(key = 'jade') {
+    if (!liveries[key]) throw new Error(`Unknown livery '${key}'. Expected jade, ember or ocean.`);
+    for (const m of materials.values()) if (m.userData.liveryRole) m.color.set(liveries[key][m.userData.liveryRole]);
+    root.userData.livery = key; return key;
+  }
+  function diagnostics() { return { id,livery:root.userData.livery,engines:animation.props.length+animation.fans.length,fanAngles:animation.fans.map(f=>f.rotation.z),propAngles:animation.props.map(f=>f.rotation.z),flapAngles:animation.flaps.map(f=>f.node.rotation.x),gearAngles:animation.gear.map(g=>g.node.rotation[g.axis]),gearVisible:animation.gear.map(g=>g.node.visible),wheelAngles:wheels.map(w=>w.rotation.x),doorAngles:animation.doors.map(d=>d.node.rotation.z),afterglow:animation.flames.map(f=>f.visible),smooth:{...smooth} }; }
+  setLivery('jade');
   update(0, { gear: 1 });
-  return { root, update, ...dimensions, groundOriginHeight: dimensions.groundHeight };
+  return { root, update, setLivery, diagnostics, ...dimensions, groundOriginHeight: dimensions.groundHeight };
 }

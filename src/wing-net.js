@@ -4,11 +4,12 @@
 // Manual tokens contain IP candidates; share privately. Across restrictive NATs,
 // manual mode may not connect; auto mode's relay is the more compatible option.
 const VERSION = 1;
-const PREFIX = 'strata-wing-v1-';
-const LABEL = 'strata-wing-v1';
+const PREFIX = 'strata-wing-v2-';
+const LABEL = 'strata-wing-v2';
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ23456789';
 const STATUSES = new Set(['hangar', 'paused', 'flying']);
-const AIRCRAFT = new Set(['c172', 'b738', 'f22']);
+import {FLEET_IDS} from './atlas.js';
+const AIRCRAFT=new Set(FLEET_IDS);
 const MAX_MESSAGE = 2048, MAX_SIGNAL = 65536;
 const INITIAL = { phase: 'idle', role: null, mode: null, code: '', error: '' };
 const ERRORS = {

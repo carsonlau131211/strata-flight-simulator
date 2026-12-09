@@ -11,7 +11,7 @@ const UP = new THREE.Vector3(0, 1, 0);
 const RIGHT = new THREE.Vector3(1, 0, 0);
 const DEFAULT_RUNWAY = { x: 0, z: 0, length: 3000, width: 60, y: 5 };
 
-export const PLANES = Object.freeze({
+const basePlanes = {
   c172: Object.freeze({ id: 'c172', name: 'Cessna 172', mass: 1050, wingArea: 16.2,
     cl0: 0.24, clAlpha: 5.1, clMax: 1.55, cd0: 0.029, induced: 0.055,
     thrust: 2400, cruise: 55, approach: 34, takeoff: 28, gearHeight: 1.35,
@@ -28,6 +28,16 @@ export const PLANES = Object.freeze({
     gearHeight: 2.18, fixedGear: false, rollRate: 100 * RAD,
     pitchAuthority: 0.24, maxBank: 110 * RAD, maxSink: 6,
     maxLandingSpeed: 125, maxBankLanding: 14 * RAD, flapLimit: 145 })
+};
+// Distinct, fictional game tuning; not aircraft performance data.
+const transport=(id,name,mass,wingArea,thrust,cruise,approach,gearHeight,over={})=>Object.freeze({...basePlanes.b738,id,name,mass,wingArea,thrust,cruise,approach,takeoff:approach*.91,gearHeight,maxLandingSpeed:approach*1.36,maxSink:5.3,...over});
+export const PLANES=Object.freeze({...basePlanes,
+ b748:transport('b748','Boeing 747-8',260000,525,1060000,144,73,5.8,{rollRate:23*RAD}),
+ b77w:transport('b77w','Boeing 777-300ER',210000,430,855000,148,72,5.5),
+ a359:transport('a359','Airbus A350-900',185000,393,749000,142,69,5.2),
+ a388:transport('a388','Airbus A380',350000,715,1390000,140,74,6.5,{rollRate:20*RAD}),
+ conc:transport('conc','Concorde',108000,285,555000,172,85,3.9,{cd0:.018,induced:.053,abThrust:1050000,clAlpha:4.85}),
+ f18:transport('f18','F/A-18 Airshow',15000,57,105000,158,79,2.2,{abThrust:180000,rollRate:76*RAD,pitchAuthority:.19})
 });
 
 function wrap(a) { return ((a + Math.PI) % TAU + TAU) % TAU - Math.PI; }
@@ -91,8 +101,8 @@ export class Flight {
   }
   cycleFlaps() {
     if (this.crashed) return false;
-    this.flaps = (this.flaps + 1) % 4;
-    this.event = `Flaps ${this.flaps}/3`; return true;
+    this.flaps = (this.flaps + 1) % 5;
+    this.event = `Flaps ${this.flaps}/4`; return true;
   }
   toggleBrake() {
     if (this.crashed) return false;
@@ -170,14 +180,14 @@ export class Flight {
   }
 
   _step(dt, controls, world) {
-    const p = this.config, runway = world.runway || DEFAULT_RUNWAY;
+    const p = this.config, runway = world.runwayAt?.(this.pos.x,this.pos.z) || world.runway || DEFAULT_RUNWAY;
     const input = key => Number.isFinite(controls[key]) ? clamp(controls[key], -1, 1) : 0;
     const cp = input('pitch'), cr = input('roll'), cy = input('yaw');
     this._time += dt; this._cobraCooldown = Math.max(0, this._cobraCooldown - dt);
     this.throttle = clamp(this.throttle + input('thrust') * dt * 0.24, 0, 1);
-    this.afterburner = this.id === 'f22' && this.throttle > 0.92 && !this.onGround;
+    this.afterburner = !!p.abThrust && this.throttle > 0.92 && !this.onGround;
     const augmentTarget = this.afterburner ? smooth(0.92, 1, this.throttle) : 0;
-    this.augment = this.id === 'f22' ? clamp(this.augment + (augmentTarget - this.augment) * (1 - Math.exp(-dt / (augmentTarget > this.augment ? 1.4 : 0.8))), 0, 1) : 0;
+    this.augment = p.abThrust ? clamp(this.augment + (augmentTarget - this.augment) * (1 - Math.exp(-dt / (augmentTarget > this.augment ? 1.4 : 0.8))), 0, 1) : 0;
     const wasAirborne = !this.onGround;
     this._old.copy(this.pos);
     let speed = this.vel.length();
@@ -265,7 +275,7 @@ export class Flight {
       const value = world.terrainHeight ? world.terrainHeight(x, z) : 0;
       return Number.isFinite(value) ? value : 0;
     };
-    const surfaceAt = (x, z) => inRunway(x, z) ? runway.y : terrain(x, z);
+    const surfaceAt = (x,z) => inRunway(x,z) ? runway.y : (this.onGround ? world.taxiSurface?.(x,z) : null) ?? terrain(x,z);
     const clearance = this.gear > 0.5 ? p.gearHeight : p.gearHeight * 0.35;
     // Swept terrain/hazard probes prevent crossing thin ridges or the runway in one tick.
     const samples = Math.max(1, Math.ceil(this.pos.distanceTo(this._old) / 2));
@@ -278,9 +288,9 @@ export class Flight {
       if (hazard) { this._crash(typeof hazard === 'string' ? hazard : 'Obstacle collision'); return; }
       const surface = surfaceAt(x, z);
       if (y > surface + clearance + (this.onGround ? 0.015 : 0)) continue;
-      if (!inRunway(x, z)) { this._crash(surface <= 0.1 ? 'Water impact' : 'Terrain impact'); return; }
+      if (!inRunway(x, z) && !(this.onGround && Number.isFinite(world.taxiSurface?.(x,z)))) { this._crash(surface <= 0.1 ? 'Water impact' : 'Terrain impact'); return; }
       if (this.onGround) {
-        this.pos.y = runway.y + p.gearHeight; this.vel.y = 0;
+        this.pos.y = surface + p.gearHeight; this.vel.y = 0;
         return;
       }
       const sink = Math.max(0, -this.vel.y);
@@ -313,8 +323,8 @@ export class Flight {
     }
     if (this.onGround) {
       // Runway departure, even at walking speed, is not a valid taxi surface in this world.
-      if (!inRunway(this.pos.x, this.pos.z)) this._crash('Runway excursion');
-      else this.pos.y = runway.y + p.gearHeight;
+      const groundY=inRunway(this.pos.x,this.pos.z)?runway.y:world.taxiSurface?.(this.pos.x,this.pos.z);
+      if(!Number.isFinite(groundY))this._crash('Runway excursion');else this.pos.y=groundY+p.gearHeight;
     }
   }
   _crash(reason) {

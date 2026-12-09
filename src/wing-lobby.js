@@ -1,7 +1,7 @@
 import {wingNet} from './wing-net.js';
 
 const ROOM = /^[A-Z2-9]{8}$/;
-const CANONICAL = 'https://rawcdn.githack.com/carsonlau131211/strata-flight-simulator/v1.2.0/index.html';
+const CANONICAL = 'https://carsonlau131211.github.io/strata-flight-simulator/';
 
 function chineseError(error) {
   const message = String(error || '');

@@ -139,7 +139,7 @@ test('fictional F-22 afterburner reaches sustained supersonic airshow flight', (
 
 test('actions, input validation, telemetry and reset', () => {
   const f = new Flight('b738'); assert(f.toggleGear()); assert.equal(f.gear, 1);
-  for (let i = 0; i < 4; i++) f.cycleFlaps(); assert.equal(f.flaps, 0);
+  for (let i = 0; i < 5; i++) f.cycleFlaps(); assert.equal(f.flaps, 0);
   assert(f.toggleBrake()); assert(f.brake);
   run(f, 8, { thrust: 1 }); assert.equal(f.throttle, 1);
   run(f, 8, { thrust: -1 }); assert.equal(f.throttle, 0);

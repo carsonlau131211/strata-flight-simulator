@@ -112,6 +112,10 @@ export function createWorld(scene, renderer) {
   const asphalt = mat('#50545a', .96); asphalt.map = asphaltTex;
   const taxiTex = grainTexture(128, 150, 18); taxiTex.repeat.set(15, 30);
   const apronMat = mat('#898a84', .98); apronMat.map = taxiTex;
+  // Airport-only depth layering: keep old pavement visible with small cockpit near planes.
+  for (const [material, offset] of [[asphalt, -3], [apronMat, -2], [white, -5]]) {
+    material.polygonOffset = true; material.polygonOffsetFactor = offset; material.polygonOffsetUnits = offset;
+  }
 
   // Four independent geographic patches: fine airport, city, eastern islands, and mainland.
   // Collision interpolates the actual mesh triangles, including coastlines.
@@ -186,7 +190,9 @@ export function createWorld(scene, renderer) {
   for (const z of [-1370, -760, 100, 820, 1370]) yellows.push([91, 4.982, z, 155, .012, .3]);
   for (let z = -650; z < 400; z += 105) { yellows.push([530, 4.973, z, 180, .012, .28]); yellows.push([610, 4.973, z, .28, .012, 58]); }
   instances(boxGeo, white, marks, false);
-  instances(boxGeo, mat('#e0b946'), yellows, false);
+  const taxiPaint = mat('#e0b946');
+  taxiPaint.polygonOffset = true; taxiPaint.polygonOffsetFactor = -5; taxiPaint.polygonOffsetUnits = -5;
+  instances(boxGeo, taxiPaint, yellows, false);
   // Seven-segment numerals are true geometry, legible even with no DOM or fonts.
   const digits = { '1': [1, 2], '3': [0, 1, 2, 3, 6], '6': [0, 2, 3, 4, 5, 6], '8': [0, 1, 2, 3, 4, 5, 6] };
   const segs = [[0,-11,8,2], [5,-5.5,2,9], [5,5.5,2,9], [0,11,8,2], [-5,5.5,2,9], [-5,-5.5,2,9], [0,0,8,2]];
@@ -422,7 +428,8 @@ void main(){
 
   // Atmospheric sky, with an independent real world-space cloud volume below.
   const skyMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,depthTest:false,fog:false,uniforms:atmosphere,
-    vertexShader:`varying vec3 ray;void main(){ray=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    // Sky is a background, not distant geometry: keep it inside any camera far plane.
+    vertexShader:`varying vec3 ray;void main(){ray=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position.z=gl_Position.w;}`,
     fragmentShader:`precision highp float;varying vec3 ray;uniform vec3 top,horizon,sun,sunColor,eye,fogColor;uniform float sunPower,night,time,cloudCover;uniform int cloudSteps;${noiseGLSL}
 void main(){vec3 rd=normalize(ray);float elevation=max(rd.y,0.);vec3 color=mix(horizon,top,pow(elevation,.48));
  float sd=dot(rd,sun);

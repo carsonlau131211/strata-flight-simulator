@@ -1,7 +1,8 @@
 import * as T from 'three';
 import {createAircraft} from './aircraft.js';
 
-const LABELS={c172:'C172',b738:'B738',f22:'F-22'};
+import {FLEET_IDS} from './atlas.js';
+const LABELS=Object.fromEntries(FLEET_IDS.map(id=>[id,id==='f22'?'F-22':id.toUpperCase()]));
 const SEND_MS=80, INTERPOLATION_MS=120, STALE_MS=5000;
 
 // The factory owns fresh geometry, lights and flame finishes per instance, but
@@ -160,7 +161,7 @@ export class WingScene{
   }
   prepareSpawn(flight,world){
     if(!this.connected()||this.net.state.role!=='guest')return false;
-    const runway=world.runway||{x:0,z:0,length:3000,width:60,y:5};
+    const runway=world.runwayAt?.(flight.pos.x,flight.pos.z)||world.runway||{x:0,z:0,length:3000,width:60,y:5};
     if(flight.spawn==='runway'){
       // A 737 cannot fit beside another 737 on a 60 m runway. Stay on centreline.
       const remote=this.latest();let z=flight.pos.z;
